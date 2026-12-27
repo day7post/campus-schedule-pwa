@@ -1,0 +1,11 @@
+# 明文数据和口令永远不要提交
+data.json
+*.passphrase
+.passphrase
+.env
+
+# 系统与编辑器
+.DS_Store
+.vscode/
+.idea/
+node_modules/

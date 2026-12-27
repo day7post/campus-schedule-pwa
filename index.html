@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex, nofollow">
+<title>我的日程安排</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="我的日程">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  /* iOS 系统应用式极简 UI：大标题 + 分段页签 + 纯列表，深浅色自动跟随系统 */
+  :root{
+    --bg:#f2f2f7; --card:#fff; --text:#1c1c1e; --sub:#8a8a8e;
+    --line:#e5e5ea; --accent:#007aff; --seg:#e3e3e8; --seg-on:#fff; --danger:#ff3b30;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#000; --card:#1c1c1e; --text:#f2f2f7; --sub:#98989f;
+           --line:#2c2c2e; --accent:#0a84ff; --seg:#2c2c2e; --seg-on:#636366; }
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{ margin:0; background:var(--bg); color:var(--text);
+        font:16px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  main{ max-width:640px; margin:0 auto; padding:20px 16px 48px; }
+  h1{ font-size:32px; margin:8px 0 2px; letter-spacing:-.5px; }
+  .sub{ color:var(--sub); font-size:14px; }
+  .sync{ color:var(--sub); font-size:12px; margin:2px 0 16px; }
+  .seg{ display:flex; background:var(--seg); border-radius:10px; padding:2px;
+        position:sticky; top:12px; z-index:5; }
+  .seg button{ flex:1; border:0; background:transparent; color:var(--text);
+               font-size:15px; padding:8px 0; border-radius:8px; min-height:44px; cursor:pointer; }
+  .seg button.on{ background:var(--seg-on); font-weight:600; box-shadow:0 1px 4px rgba(0,0,0,.12); }
+  section{ display:none; margin-top:20px; } section.on{ display:block; }
+  h2{ font-size:13px; color:var(--sub); font-weight:600; margin:24px 4px 8px; }
+  .card{ background:var(--card); border-radius:14px; overflow:hidden; }
+  .row{ display:flex; gap:12px; padding:14px 16px; border-bottom:.5px solid var(--line); align-items:center; }
+  .row:last-child{ border-bottom:0; }
+  .grow{ flex:1; min-width:0; } .name{ font-weight:600; }
+  .meta{ color:var(--sub); font-size:14px; margin-top:1px; }
+  .badge{ color:var(--accent); font-weight:700; font-size:15px; white-space:nowrap; text-align:right; }
+  .badge small{ display:block; color:var(--sub); font-weight:400; font-size:12px; }
+  .done{ opacity:.45; } .done .name{ text-decoration:line-through; }
+  .days{ display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; scrollbar-width:none; }
+  .days button{ border:0; background:var(--card); color:var(--text); border-radius:999px;
+                padding:8px 16px; font-size:15px; min-height:44px; white-space:nowrap; cursor:pointer; }
+  .days button.on{ background:var(--accent); color:#fff; font-weight:600; }
+  .period{ color:var(--accent); font-weight:600; font-size:14px; white-space:nowrap; min-width:52px; }
+  .check{ width:28px; height:28px; border-radius:50%; border:1.5px solid var(--line);
+          background:transparent; color:#fff; font-size:15px; flex:none; padding:0; cursor:pointer; }
+  .check.on{ background:var(--accent); border-color:var(--accent); }
+  .note{ color:var(--sub); font-size:13px; padding:12px 4px; }
+  .big{ font-size:17px; }
+  #installBtn{ display:none; width:100%; margin-top:16px; padding:14px; border:0; border-radius:12px;
+               background:var(--accent); color:#fff; font-size:16px; font-weight:600; min-height:50px; cursor:pointer; }
+  /* 口令锁：数据在服务器上只有密文，输对口令才在本地解密 */
+  #lock{ position:fixed; inset:0; background:var(--bg); display:flex;
+         align-items:center; justify-content:center; z-index:50; padding:24px; }
+  #lock .box{ width:100%; max-width:340px; text-align:center; }
+  #lock h1{ font-size:28px; } #lock p{ color:var(--sub); font-size:14px; }
+  #lock input{ width:100%; font-size:17px; padding:14px; border-radius:12px;
+               border:1px solid var(--line); background:var(--card); color:var(--text);
+               margin:16px 0 10px; text-align:center; }
+  #lock button{ width:100%; font-size:17px; font-weight:600; padding:14px; border:0;
+                border-radius:12px; background:var(--accent); color:#fff; min-height:50px; cursor:pointer; }
+  #lockErr{ color:var(--danger); font-size:14px; min-height:20px; }
+</style>
+</head>
+<body>
+
+<div id="lock">
+  <div class="box">
+    <h1>我的日程安排</h1>
+    <p>第一次打开输口令，之后这台手机不用再输，没网也能看。</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="口令">
+    <div id="lockErr"></div>
+    <button id="unlock">打开</button>
+  </div>
+</div>
+
+<main>
+  <h1 id="appTitle">我的日程安排</h1>
+  <div class="sub" id="today"></div>
+  <div class="sync" id="sync"></div>
+
+  <nav class="seg" id="seg">
+    <button data-t="exam" class="on">考试</button>
+    <button data-t="tt">课表</button>
+    <button data-t="plan">培养计划</button>
+    <button data-t="checklist">清单</button>
+  </nav>
+
+  <section id="exam" class="on">
+    <div class="card" id="examList"></div>
+    <div class="note" id="examNote"></div>
+  </section>
+
+  <section id="tt">
+    <div class="days" id="days"></div>
+    <div class="card" id="ttList"></div>
+    <div class="note" id="ttNote"></div>
+  </section>
+
+  <section id="plan">
+    <div class="card" id="planHead"></div>
+    <h2>按学期</h2>
+    <div class="card" id="semList"></div>
+    <h2>要点</h2>
+    <div class="card" id="planNotes"></div>
+    <div class="note" id="planNote"></div>
+  </section>
+
+  <section id="checklist">
+    <div class="card" id="checkList"></div>
+    <div class="note">点圆圈打卡，状态保存在本机。</div>
+  </section>
+
+  <button id="installBtn">添加到手机桌面</button>
+</main>
+
+<script>
+'use strict';
+/* ---------- 数据解密：PBKDF2(SHA-256, 20万次) 派生密钥 + AES-256-GCM ---------- */
+let D = null;
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function decrypt(blob, pw) {
+  const km = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: b64(blob.salt), iterations: 200000, hash: 'SHA-256' },
+    km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: b64(blob.iv) }, key, b64(blob.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+/* 联网时拉最新密文并缓存；断网时用上次缓存的密文，照样能解锁看 */
+async function loadData() {
+  try {
+    const r = await fetch('data.enc.json', { cache: 'no-cache' });
+    if (r.ok) {
+      const b = await r.json();
+      localStorage.setItem('encCache', JSON.stringify(b));
+      return b;
+    }
+  } catch (e) { /* 离线：走缓存 */ }
+  const c = localStorage.getItem('encCache');
+  return c ? JSON.parse(c) : null;
+}
+
+async function tryUnlock(pw) {
+  const blob = await loadData();
+  if (!blob) throw new Error('nodata');
+  D = await decrypt(blob, pw);            // 口令不对会在这里抛错（GCM 校验失败）
+  localStorage.setItem('pw', pw);         // 只存在自己手机上，之后免输
+  document.getElementById('lock').style.display = 'none';
+  document.getElementById('sync').textContent =
+    (navigator.onLine ? '已同步' : '离线 · 上次同步') +
+    ' · 数据更新于 ' + (blob.updated || (D.meta && D.meta.updated) || '');
+  init();
+}
+
+document.getElementById('unlock').onclick = async () => {
+  const pw = document.getElementById('pw').value.trim();
+  try { await tryUnlock(pw); }
+  catch (e) { document.getElementById('lockErr').textContent = '口令不对，再试一次'; }
+};
+document.getElementById('pw').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('unlock').click();
+});
+
+/* ---------- PWA：离线缓存 + 添加到桌面 ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  document.getElementById('installBtn').style.display = 'block';
+});
+document.getElementById('installBtn').onclick = async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  await deferredInstall.userChoice;
+  deferredInstall = null;
+  document.getElementById('installBtn').style.display = 'none';
+};
+
+window.addEventListener('load', async () => {
+  const saved = localStorage.getItem('pw');
+  if (saved) {
+    try { await tryUnlock(saved); }
+    catch (e) { localStorage.removeItem('pw'); }
+  }
+});
+
+/* ---------- 渲染 ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g,
+  c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+function init() {
+  const meta = D.meta || {};
+  if (meta.title) {
+    document.title = meta.title;
+    document.getElementById('appTitle').textContent = meta.title;
+  }
+  const now = new Date();
+  const wd = ['日','一','二','三','四','五','六'][now.getDay()];
+  document.getElementById('today').textContent =
+    `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 星期${wd}` +
+    (meta.school ? ` · ${meta.school}` : '');
+
+  /* 页签切换 */
+  document.getElementById('seg').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.t));
+  };
+
+  /* 考试：自动算倒计时 */
+  const dayMs = 864e5;
+  const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  document.getElementById('examList').innerHTML = (D.exams || []).map(([n, d, t, l, done]) => {
+    const diff = Math.round((new Date(d + 'T00:00') - today0) / dayMs);
+    const badge = done ? '已考完' : diff === 0 ? '今天' : diff > 0 ? diff + ' 天后' : '已过';
+    return `<div class="row ${done ? 'done' : ''}"><div class="grow">
+      <div class="name">${esc(n)}</div>
+      <div class="meta">${esc(d.slice(5).replace('-', '月'))}日 · ${esc(t)} · ${esc(l)}</div>
+      </div><div class="badge">${badge}</div></div>`;
+  }).join('') || '<div class="row meta">暂无考试</div>';
+  document.getElementById('examNote').textContent =
+    (meta.term ? meta.term + ' · ' : '') + '以学校教务系统为准';
+
+  /* 课表：按星期切换，默认今天（周日显示周一） */
+  const dayNames = ['周一','周二','周三','周四','周五','周六','周日'];
+  let curDay = now.getDay() === 0 ? 7 : now.getDay();
+  function renderDays() {
+    document.getElementById('days').innerHTML = dayNames.map((n, i) =>
+      `<button data-d="${i + 1}" class="${i + 1 === curDay ? 'on' : ''}">${n}</button>`).join('');
+    document.getElementById('ttList').innerHTML =
+      ((D.timetable || {})[curDay] || []).map(([n, p, l, t, w]) =>
+        `<div class="row"><div class="period">${esc(p)}</div><div class="grow">
+         <div class="name">${esc(n)}</div>
+         <div class="meta">${esc(l)}${t ? ' · ' + esc(t) : ''} · ${esc(w)}</div>
+         </div></div>`).join('') || '<div class="row meta">无课</div>';
+  }
+  document.getElementById('days').onclick = e => {
+    const b = e.target.closest('button');
+    if (b) { curDay = +b.dataset.d; renderDays(); }
+  };
+  renderDays();
+  document.getElementById('ttNote').textContent =
+    (meta.term ? meta.term + ' ' : '') + '本学期课表 · 节次以教务为准';
+
+  /* 培养计划 */
+  document.getElementById('planHead').innerHTML =
+    `<div class="row"><div class="grow">
+       <div class="name big">${esc(meta.planTitle || '培养计划')}</div>
+       <div class="meta">${esc(meta.planSubtitle || '')}</div></div>
+       ${meta.planBadge ? `<div class="badge">${esc(meta.planBadge)}<small>${esc(meta.planBadgeLabel || '')}</small></div>` : ''}
+     </div>` +
+    (meta.planSummary ? `<div class="row"><div class="grow meta">${esc(meta.planSummary)}</div></div>` : '');
+  document.getElementById('semList').innerHTML = (D.semesters || []).map(([n, m]) =>
+    `<div class="row"><div class="grow"><div class="name">${esc(n)}</div>
+     <div class="meta">${esc(m)}</div></div></div>`).join('');
+  document.getElementById('planNotes').innerHTML = (meta.notes || []).map(n =>
+    `<div class="row"><div class="grow meta" style="color:var(--text)">${esc(n)}</div></div>`).join('');
+  document.getElementById('planNote').textContent = meta.sourceNote || '';
+
+  /* 清单打卡：状态存 localStorage */
+  let doneIdx = JSON.parse(localStorage.getItem('checkDone') || '[]');
+  function renderCheck() {
+    document.getElementById('checkList').innerHTML = (D.checklist || []).map(([n, m, tip], i) =>
+      `<div class="row ${doneIdx.includes(i) ? 'done' : ''}">
+         <button class="check ${doneIdx.includes(i) ? 'on' : ''}" data-i="${i}" aria-label="打卡">${doneIdx.includes(i) ? '✓' : ''}</button>
+         <div class="grow"><div class="name">${esc(n)}</div>
+         <div class="meta">${esc(m)}${tip ? ' · ' + esc(tip) : ''}</div></div>
+       </div>`).join('');
+  }
+  document.getElementById('checkList').onclick = e => {
+    const b = e.target.closest('.check'); if (!b) return;
+    const i = +b.dataset.i;
+    doneIdx = doneIdx.includes(i) ? doneIdx.filter(x => x !== i) : [...doneIdx, i];
+    localStorage.setItem('checkDone', JSON.stringify(doneIdx));
+    renderCheck();
+  };
+  renderCheck();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "campus-schedule-pwa",
+  "version": "1.0.0",
+  "description": "离线可看、口令加密的大学生课表与考试日程 PWA 模板",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tools/self-test.mjs",
+    "encrypt": "node tools/encrypt-data.mjs data.json"
+  },
+  "license": "MIT"
+}
