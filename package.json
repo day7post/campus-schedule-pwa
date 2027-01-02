@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tools/self-test.mjs",
+    "test": "node tools/self-test.mjs && node --test tools/sw.test.mjs",
     "encrypt": "node tools/encrypt-data.mjs data.json"
   },
   "license": "MIT"

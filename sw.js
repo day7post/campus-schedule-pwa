@@ -1,40 +1,56 @@
-/* Service Worker：壳文件缓存优先保证离线打开，数据文件网络优先保证更新及时 */
-const CACHE = 'campus-schedule-v1';
-const ASSETS = ['./', 'index.html', 'manifest.webmanifest',
-                'icon.svg', 'data.enc.json'];
-
-self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
-  );
+/* Offline schedule: isolate caches by registration scope; never cache a failed response. */
+const ROOT = new URL(self.registration.scope);
+const PREFIX = 'campus-schedule:' + ROOT.href + ':';
+const CACHE = PREFIX + 'v2';
+const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg',
+                'icon-192.png', 'icon-512.png', 'data.enc.json'];
+const urls = new Map(ASSETS.map(p => [new URL(p, ROOT).href, p]));
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
-
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys()
+    // Keep unrelated apps' caches (even the legacy unscoped cache) untouched.
+    .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE)
+      .map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
-
-self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
-  const isDataOrPage = url.pathname.endsWith('data.enc.json')
-                    || url.pathname.endsWith('index.html')
-                    || url.pathname.endsWith('/');
-  if (isDataOrPage) {
-    /* 网络优先：联网拿到最新数据/页面并刷新缓存，断网回退缓存 */
-    e.respondWith(
-      fetch(e.request)
-        .then(r => {
-          const copy = r.clone();
-          caches.open(CACHE).then(c => c.put(e.request, copy));
-          return r;
-        })
-        .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
-    );
+async function validResponse(response, kind) {
+  if (!response.ok || response.type === 'opaque') return false;
+  if (kind !== 'data.enc.json') return true;
+  try {
+    const value = await response.clone().json();
+    return !!value && ['salt','iv','ct'].every(k => typeof value[k] === 'string' && value[k].length);
+  } catch { return false; }
+}
+async function networkFirst(request, canonical, kind) {
+  const cache = await caches.open(CACHE);
+  let response;
+  try {
+    response = await fetch(request);
+    if (await validResponse(response, kind)) {
+      try { await cache.put(canonical, response.clone()); } catch {}
+      return response;
+    }
+  } catch {}
+  const saved = await cache.match(canonical);
+  // Never serve HTML in response to the encrypted-data endpoint.
+  const fallback = kind === './' || kind === 'index.html'
+    ? await cache.match(new URL('index.html', ROOT).href) : undefined;
+  return saved || fallback || response || new Response(null, { status: 503, statusText: 'Offline' });
+}
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== ROOT.origin || !url.pathname.startsWith(ROOT.pathname)) return;
+  url.search = ''; url.hash = '';
+  const canonical = url.href;
+  const kind = urls.get(canonical);
+  if (!kind) return;
+  if (kind === './' || kind === 'index.html' || kind === 'data.enc.json') {
+    event.respondWith(networkFirst(request, canonical, kind));
   } else {
-    /* 图标等静态资源：缓存优先 */
-    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+    event.respondWith(caches.open(CACHE).then(cache => cache.match(canonical).then(saved => saved || fetch(request))));
   }
 });
