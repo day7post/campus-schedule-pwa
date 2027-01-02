@@ -29,4 +29,4 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npx eslint js/ sw.js tools/
+      - run: npx eslint js/ sw.js tools/*.mjs
