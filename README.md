@@ -1,5 +1,7 @@
 # campus-schedule-pwa 📅
 
+**[在线体验 / Live demo](https://day7post.github.io/campus-schedule-pwa/)** · 仅虚构数据，示例口令 `demo1234`。
+
 **把课表和考试装进手机桌面：点图标就看、没网也能看、别人打开网址也看不到。**
 
 一个零依赖的纯静态 PWA 模板，专为大学生设计。部署到任何静态托管（Cloudflare Pages / GitHub Pages / Netlify 都行），在手机浏览器「添加到主屏幕」，桌面就多一个日程图标——不用装 App、不用登录教务系统、不用把课表发给任何第三方。
