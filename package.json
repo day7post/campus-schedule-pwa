@@ -1,12 +1,16 @@
 {
   "name": "campus-schedule-pwa",
-  "version": "1.0.0",
-  "description": "离线可看、口令加密的大学生课表与考试日程 PWA 模板",
+  "version": "1.1.0",
+  "description": "Offline-first encrypted campus schedule & exam PWA. Zero-dependency, AES-256-GCM + PBKDF2 client-side encryption. Add to home screen, works offline.",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tools/self-test.mjs && node --test tools/sw.test.mjs",
+    "test": "vitest run tests/",
     "encrypt": "node tools/encrypt-data.mjs data.json"
+  },
+  "devDependencies": {
+    "vitest": "^2.0.0",
+    "eslint": "^8.57.0"
   },
   "license": "MIT"
 }

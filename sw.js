@@ -3,7 +3,7 @@ const ROOT = new URL(self.registration.scope);
 const PREFIX = 'campus-schedule:' + ROOT.href + ':';
 const CACHE = PREFIX + 'v2';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg',
-                'icon-192.png', 'icon-512.png', 'data.enc.json'];
+  'icon-192.png', 'icon-512.png', 'data.enc.json'];
 const urls = new Map(ASSETS.map(p => [new URL(p, ROOT).href, p]));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -29,10 +29,10 @@ async function networkFirst(request, canonical, kind) {
   try {
     response = await fetch(request);
     if (await validResponse(response, kind)) {
-      try { await cache.put(canonical, response.clone()); } catch {}
+      try { await cache.put(canonical, response.clone()); } catch { /* intentional no-op */ }
       return response;
     }
-  } catch {}
+  } catch { /* intentional no-op */ }
   const saved = await cache.match(canonical);
   // Never serve HTML in response to the encrypted-data endpoint.
   const fallback = kind === './' || kind === 'index.html'

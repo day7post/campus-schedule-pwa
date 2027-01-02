@@ -22,7 +22,7 @@ function fixture() {
     skipWaiting:async()=>{},clients:{claim:async()=>{}} };
   runInNewContext(source, {self, URL, Response, caches:{open:async k=>cache(k),
     keys:async()=>[...stores.keys()],delete:async k=>{removed.push(k);return stores.delete(k);}},
-    fetch: request=>fetcher(request)});
+  fetch: request=>fetcher(request)});
   return {events, removed, stores, cache, setFetch:fn=>fetcher=fn,
     request(url,method='GET'){let response;events.fetch({request:{url,method},
       respondWith:p=>response=p});return response;}};

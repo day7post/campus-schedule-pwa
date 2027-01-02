@@ -1,0 +1,61 @@
+/* campus-schedule-pwa — 离线加密课表 PWA 样式 */
+:root{
+  --bg:#f2f2f7; --card:#fff; --text:#1c1c1e; --sub:#8a8a8e;
+  --line:#e5e5ea; --accent:#007aff; --seg:#e3e3e8; --seg-on:#fff; --danger:#ff3b30;
+  --radius:14px; --focus:2px solid #007aff;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#000; --card:#1c1c1e; --text:#f2f2f7; --sub:#98989f;
+         --line:#2c2c2e; --accent:#0a84ff; --seg:#2c2c2e; --seg-on:#636366; }
+}
+*,::before,::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:32px;margin:8px 0 2px;letter-spacing:-.5px}
+.sub{color:var(--sub);font-size:14px}
+.sync{color:var(--sub);font-size:12px;margin:2px 0 16px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;position:sticky;top:12px;z-index:5;background:var(--bg);padding:4px 0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.toolbar h1{margin:0;font-size:20px}
+.seg{display:flex;background:var(--seg);border-radius:10px;padding:2px;position:sticky;top:56px;z-index:6}
+.seg button{flex:1;border:0;background:transparent;color:var(--text);font-size:15px;padding:8px 0;border-radius:8px;min-height:44px;cursor:pointer}
+.seg button:focus-visible{outline:var(--focus);outline-offset:2px}
+.seg button[aria-selected="true"]{background:var(--seg-on);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+section{display:none;margin-top:20px}
+section[hidden], section:not(.on){display:none}
+section.on{display:block}
+h2{font-size:13px;color:var(--sub);font-weight:600;margin:24px 4px 8px}
+.card{background:var(--card);border-radius:var(--radius);overflow:hidden}
+.row{display:flex;gap:12px;padding:14px 16px;border-bottom:.5px solid var(--line);align-items:center}
+.row:last-child{border-bottom:0}
+.grow{flex:1;min-width:0}.name{font-weight:600}
+.meta{color:var(--sub);font-size:14px;margin-top:1px}
+.badge{color:var(--accent);font-weight:700;font-size:15px;white-space:nowrap;text-align:right}
+.badge small{display:block;color:var(--sub);font-weight:400;font-size:12px}
+.done{opacity:.45}.done .name{text-decoration:line-through}
+.days{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.days button{border:0;background:var(--card);color:var(--text);border-radius:999px;padding:8px 16px;font-size:15px;min-height:44px;white-space:nowrap;cursor:pointer}
+.days button:focus-visible{outline:var(--focus);outline-offset:2px}
+.days button[aria-checked="true"],.days button.on{background:var(--accent);color:#fff;font-weight:600}
+.period{color:var(--accent);font-weight:600;font-size:14px;white-space:nowrap;min-width:52px}
+.check{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:#fff;font-size:15px;flex:none;padding:0;cursor:pointer}
+.check:focus-visible{outline:var(--focus);outline-offset:2px}
+.check.on{background:var(--accent);border-color:var(--accent)}
+.note{color:var(--sub);font-size:13px;padding:12px 4px}
+.big{font-size:17px}
+.install{display:none;width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;min-height:50px;cursor:pointer}
+.install:focus-visible{outline:var(--focus);outline-offset:2px}
+#lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:50;padding:24px}
+#lock .box{width:100%;max-width:340px;text-align:center}
+#lock h1{font-size:28px}#lock p{color:var(--sub);font-size:14px}
+#lock input{width:100%;font-size:17px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);margin:16px 0 10px;text-align:center}
+#lock input:focus-visible{outline:var(--focus);outline-offset:2px}
+#lock button{width:100%;font-size:17px;font-weight:600;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;min-height:50px;cursor:pointer}
+#lock button:focus-visible{outline:var(--focus);outline-offset:2px}
+#lockErr{color:var(--danger);font-size:14px;min-height:20px}
+@media (max-width:480px){
+  main{padding:16px 12px 40px}
+  h1{font-size:28px}
+  #lock .box{padding:0 8px}
+}
